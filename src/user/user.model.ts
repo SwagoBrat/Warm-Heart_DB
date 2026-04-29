@@ -3,24 +3,29 @@ import { HydratedDocument, Types } from 'mongoose';
 
 export type UserModelDocument = HydratedDocument<UserModel>;
 
-@Schema()
+@Schema({ _id: false })
 export class CartItem {
   @Prop()
   productId: Types.ObjectId;
   @Prop()
-  imgs: string[];
+  img: string;
   @Prop()
   name: string;
   @Prop()
   price: string;
   @Prop()
   count: number;
+  @Prop()
+  color: string;
+  @Prop()
+  size: string;
 }
 
-@Schema()
+@Schema({ _id: false })
 export class productItems {
   @Prop()
-  img: string[];
+  img: string;
+  @Prop()
   productId: Types.ObjectId;
 }
 

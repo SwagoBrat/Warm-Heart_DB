@@ -9,8 +9,6 @@ import {
   UseInterceptors,
   UploadedFiles,
   Body,
-  UseGuards,
-  HttpStatus,
   HttpCode,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
@@ -33,7 +31,6 @@ export class ProductController {
   ) {}
 
   @Post('create')
-  // @UseGuards(JwtAuthGuard, AdminGuard)
   @UseInterceptors(FilesInterceptor('images', 10))
   async create(
     @UploadedFiles() files: Express.Multer.File[],
@@ -59,7 +56,7 @@ export class ProductController {
     return this.productService.create(dto, imageNames);
   }
 
-  @Get()
+  @Get('getAllProducts')
   async findAll(
     @Query('offset') offset: number = 0,
     @Query('limit') limit: number = 10,
@@ -68,16 +65,38 @@ export class ProductController {
     @Query('color') color?: string,
   ) {
     const filterDto = {
-      price: price !== undefined ? Number(price) : undefined,
+      price: price !== '' ? Number(price) : undefined,
       size,
       color,
     };
     return this.productService.findAll(offset, limit, filterDto);
   }
 
+  @Get('getProductImg')
+  async getProductImages(
+    @Query('offset') offset: number = 0,
+    @Query('limit') limit: number = 5,
+  ) {
+    return this.productService.findProductImages(offset, limit);
+  }
+
+  @Get('alsoLike')
+  async getAlsoLikeProducts(
+    @Query('id') id: string,
+    @Query('limit') limit: number = 8,
+    @Query('size') size: string,
+  ) {
+    return this.productService.alsoLikeProducts(id, limit, size);
+  }
+
   @Get('getById/:id')
   async findProductById(@Param('id') id: string) {
     return this.productService.findProductById(id);
+  }
+
+  @Get('getRandProducts')
+  async getRandomProducts(@Query('limit') limit: number = 8) {
+    return this.productService.getRandomProducts(limit);
   }
 
   @HttpCode(200)

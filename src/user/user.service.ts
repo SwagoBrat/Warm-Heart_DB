@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import {
@@ -13,6 +14,8 @@ import {
 import { Model, Types } from 'mongoose';
 import { compare, genSalt, hash } from 'bcryptjs';
 import { CreateUserDto } from './dto/create-user.dto';
+import { JwtAuthGuard } from 'src/guards/jwt.guard';
+import { AddToCardDto } from './dto/add-to-cart.dto';
 
 @Injectable()
 export class UserService {
@@ -68,58 +71,69 @@ export class UserService {
     if (!user) {
       throw new NotFoundException('Користувача не знайдено');
     }
+
     const productObjectId = new Types.ObjectId(dto.productId);
-    const existingItem = user.cart.find(
-      (item) => item.productId.toString() === productObjectId.toString(),
+
+    const existingItem = user.lastViewed.find((item) =>
+      item.productId?.equals(productObjectId),
     );
+
     if (existingItem) {
       return user;
-    } else {
-      user.lastViewed.push({
-        ...dto,
-        productId: productObjectId,
-      });
     }
+
+    user.lastViewed.unshift({
+      ...dto,
+      productId: productObjectId,
+    });
+
+    if (user.lastViewed.length > 4) {
+      user.lastViewed.pop();
+    }
+
     await user.save();
     return user;
   }
 
-  async updateUserCart(id: string, dto: CartItem) {
+  async updateUserCart(id: string, dto: AddToCardDto) {
     const user = await this.userModel.findById(id);
 
     if (!user) {
       throw new NotFoundException('Користувача не знайдено');
     }
-    const productObjectId = new Types.ObjectId(dto.productId);
+
     const existingItem = user.cart.find(
-      (item) => item.productId.toString() === productObjectId.toString(),
+      (item) => item.productId?.toString() === dto.productId.toString(),
     );
+
     if (existingItem) {
       existingItem.count = dto.count;
     } else {
-      user.cart.push({
+      user.cart.unshift({
         ...dto,
-        productId: productObjectId,
+        productId: dto.productId,
       });
     }
+
     await user.save();
     return user;
   }
 
-  async deleteUserCart(id: string, dto: CartItem) {
-    const user = await this.userModel.findById(id);
+  async deleteUserCart(userId: string, dto: AddToCardDto) {
+    const updatedUser = await this.userModel.findByIdAndUpdate(
+      userId,
+      {
+        $pull: {
+          cart: { productId: dto.productId },
+        },
+      },
+      { returnDocument: 'after' },
+    );
 
-    if (!user) {
+    if (!updatedUser) {
       throw new NotFoundException('Користувача не знайдено');
     }
 
-    const productObjectId = new Types.ObjectId(dto.productId);
-
-    user.cart = user.cart.filter(
-      (item) => item.productId.toString() !== productObjectId.toString(),
-    );
-
-    await user.save();
-    return user;
+    return updatedUser;
   }
 }

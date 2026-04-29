@@ -11,7 +11,7 @@ import { map } from 'rxjs/operators';
 export class ImageUrlInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const req = context.switchToHttp().getRequest();
-    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const baseUrl = `${req.protocol}://${req.headers.host}`;
     return next.handle().pipe(
       map((data) => {
         if (data && data.data && Array.isArray(data.data)) {
